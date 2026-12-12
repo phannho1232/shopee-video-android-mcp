@@ -1,0 +1,25 @@
+# Python virtual environments & bytecode
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Private runtime data, tokens, tunnel URLs, device state, uploads & screenshots
+data/
+*.log
+.env
+.env.*
+
+# Third-party downloaded binaries (installed via install.bat / setup.ps1)
+tools/
+
+# Local one-off scripts & OS artifacts
+open_chrome_flow.bat
+.DS_Store
+Thumbs.db
+desktop.ini

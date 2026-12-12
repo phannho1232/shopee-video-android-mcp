@@ -1,0 +1,288 @@
+{
+  "app_package": "com.shopee.vn",
+  "remote_video_dir": "/sdcard/DCIM/Camera",
+  "timings": {
+    "step_delay": 1.2,
+    "after_push_scan_wait": 2.0,
+    "app_launch_wait": 5.0,
+    "element_timeout": 10.0,
+    "upload_finish_wait": 8.0,
+    "cleanup_delay": 45.0
+  },
+  "popups_dismiss": [
+    { "text": "Cho phép" },
+    { "text": "Trong khi dùng ứng dụng" },
+    { "text": "Cho phép tất cả" },
+    { "text": "Allow" },
+    { "text": "While using the app" },
+    { "text": "Đã hiểu" },
+    { "text": "Tôi đã hiểu" },
+    { "text": "Bỏ qua" },
+    { "text": "Để sau" },
+    { "text": "Không, cảm ơn" },
+    { "text": "Đóng" },
+    { "text": "Skip" },
+    { "text": "Got it" },
+    { "text": "Later" },
+    { "content_desc_contains": "close" },
+    { "content_desc_contains": "đóng" },
+    { "resource_id_contains": "btn_close" },
+    { "resource_id_contains": "iv_close" }
+  ],
+  "steps": {
+    "video_tab": {
+      "label": "Tab Video / Live & Video trên Shopee",
+      "selectors": [
+        { "content_desc": "tab_bar_button_video_and_live" },
+        { "text": "Video" },
+        { "text": "Live & Video" },
+        { "text": "Shopee Video" },
+        { "text_contains": "Video" },
+        { "content_desc_contains": "Video" },
+        { "content_desc_contains": "video_and_live" }
+      ],
+      "fallback_ratio": [0.5, 0.96]
+    },
+    "video_subtab": {
+      "label": "Tab con Video (nếu mở vào tab Live & Video)",
+      "selectors": [
+        { "content_desc": "click 0 tab" },
+        { "text": "Video" },
+        { "text": "Dành cho bạn" }
+      ],
+      "fallback_ratio": null
+    },
+    "create_video_btn": {
+      "label": "Nút tạo / đăng video (+ hoặc icon máy quay)",
+      "selectors": [
+        { "content_desc": "click to post video" },
+        { "text": "Đăng video" },
+        { "content_desc": "click top right create icon" },
+        { "content_desc": "Đăng video" },
+        { "content_desc": "Tạo video" },
+        { "content_desc_contains": "Quay" },
+        { "content_desc_contains": "Tạo" },
+        { "content_desc_contains": "create" },
+        { "content_desc_contains": "camera" },
+        { "content_desc_contains": "record" },
+        { "text": "Đăng" },
+        { "text": "Tạo" },
+        { "resource_id_contains": "iv_create" },
+        { "resource_id_contains": "btn_create" },
+        { "resource_id_contains": "iv_record" },
+        { "resource_id_contains": "iv_camera" },
+        { "resource_id_contains": "publish" }
+      ],
+      "fallback_ratio": [0.92, 0.08]
+    },
+    "upload_gallery_btn": {
+      "label": "Nút Tải lên (chọn video từ thư viện)",
+      "selectors": [
+        { "resource_id_contains": "ll_gallery_entrance" },
+        { "text": "Thư viện" },
+        { "text": "Tải lên" },
+        { "text": "Upload" },
+        { "text": "Album" },
+        { "text_contains": "Tải lên" },
+        { "content_desc_contains": "Tải lên" },
+        { "content_desc_contains": "Upload" },
+        { "resource_id_contains": "upload" },
+        { "resource_id_contains": "album" },
+        { "resource_id_contains": "gallery" }
+      ],
+      "fallback_ratio": [0.80, 0.80]
+    },
+    "gallery_video_tab": {
+      "label": "Tab Video trong thư viện ảnh/video",
+      "selectors": [
+        { "content_desc": "Video" },
+        { "text": "Video" },
+        { "text": "Videos" }
+      ],
+      "fallback_ratio": null
+    },
+    "gallery_first_video": {
+      "label": "Video đầu tiên (mới nhất) trong thư viện",
+      "selectors": [
+        { "resource_id_contains": "ll_check" },
+        { "text_regex": "^\\d{1,2}:\\d{2}$" },
+        { "resource_id_contains": "tv_duration" }
+      ],
+      "fallback_ratio": [0.17, 0.27]
+    },
+    "next_btn": {
+      "label": "Nút Tiếp theo (Next)",
+      "selectors": [
+        { "resource_id_contains": "tv_pick_top_next" },
+        { "resource_id_contains": "tv_compress" },
+        { "text_regex": "^Tiếp theo.*" },
+        { "text": "Tiếp theo" },
+        { "text": "Tiếp" },
+        { "text": "Next" },
+        { "text_regex": "^Tiếp\\s*\\(\\d+\\)$" },
+        { "text": "Xong" },
+        { "resource_id_contains": "tv_pick_next" },
+        { "resource_id_contains": "btn_next" },
+        { "resource_id_contains": "tv_next" }
+      ],
+      "fallback_ratio": [0.85, 0.93]
+    },
+    "caption_input": {
+      "label": "Ô nhập mô tả & hashtag",
+      "selectors": [
+        { "resource_id_contains": "et_caption" },
+        { "resource_id_contains": "et_desc" },
+        { "class_name": "android.widget.EditText", "text_contains": "Thêm mô tả" },
+        { "class_name": "android.widget.EditText", "text_contains": "Mô tả" },
+        { "class_name": "android.widget.EditText", "text_contains": "Viết" },
+        { "class_name": "android.widget.EditText", "text_contains": "Describe" },
+        { "class_name": "android.widget.EditText", "text_contains": "caption" },
+        { "resource_id_contains": "caption" },
+        { "class_name": "android.widget.EditText" }
+      ],
+      "fallback_ratio": [0.35, 0.22]
+    },
+    "add_product_btn": {
+      "label": "Nút Thêm sản phẩm / Gắn giỏ hàng",
+      "selectors": [
+        { "resource_id_contains": "ll_add_product_symbol" },
+        { "resource_id_contains": "tv_add_product_tip" },
+        { "text": "Nhấn để thêm sản phẩm" },
+        { "text": "Thêm sản phẩm" },
+        { "text": "Thêm liên kết" },
+        { "text": "Gắn sản phẩm" },
+        { "text": "Add Product" },
+        { "text_contains": "thêm sản phẩm" },
+        { "text_contains": "Thêm sản phẩm" },
+        { "text_contains": "Thêm liên kết" },
+        { "text_contains": "Add Product" },
+        { "text_contains": "sản phẩm" },
+        { "resource_id_contains": "add_product" },
+        { "resource_id_contains": "product_tag" }
+      ],
+      "fallback_ratio": [0.65, 0.37]
+    },
+    "product_tab_shop": {
+      "label": "Tab sản phẩm của Shop",
+      "selectors": [
+        { "text": "Shop của tôi" },
+        { "text": "Của tôi" },
+        { "text": "Sản phẩm của tôi" },
+        { "text": "My Shop" },
+        { "text_contains": "Shop" }
+      ],
+      "fallback_ratio": null
+    },
+    "product_tab_liked": {
+      "label": "Tab sản phẩm Đã thích (❤️ Chuẩn shop hoa hồng Xtra)",
+      "selectors": [
+        { "text": "Đã thích" },
+        { "text": "Yêu thích" },
+        { "text": "Liked" },
+        { "text_contains": "thích" }
+      ],
+      "fallback_ratio": null
+    },
+    "product_tab_affiliate": {
+      "label": "Tab sản phẩm Affiliate / Tìm kiếm",
+      "selectors": [
+        { "text": "Tiếp thị liên kết" },
+        { "text": "Tất cả" },
+        { "text": "Hoa hồng" },
+        { "text": "Affiliate" },
+        { "text": "Đã thích" },
+        { "text": "Yêu thích" },
+        { "text": "Tìm kiếm" },
+        { "text": "Thị trường" }
+      ],
+      "fallback_ratio": null
+    },
+    "product_tab_link": {
+      "label": "Nút biểu tượng Link (🔗) / Tab gắn sản phẩm bằng Link Shopee",
+      "selectors": [
+        { "text": "Thêm bằng liên kết" },
+        { "text": "Nhập liên kết" },
+        { "text": "Nhập liên kết sản phẩm" },
+        { "text": "Liên kết" },
+        { "text": "Thêm link" },
+        { "text": "Add by Link" },
+        { "content_desc_contains": "link" }
+      ],
+      "fallback_ratio": [0.924, 0.062]
+    },
+    "product_search_input": {
+      "label": "Ô tìm kiếm sản phẩm hoặc ô dán link",
+      "selectors": [
+        { "class_name": "android.widget.EditText", "text_contains": "Only URLs" },
+        { "class_name": "android.widget.EditText", "text_contains": "URL" },
+        { "class_name": "android.widget.EditText", "text_contains": "Tìm kiếm sản phẩm" },
+        { "class_name": "android.widget.EditText", "text_contains": "Tìm" },
+        { "class_name": "android.widget.EditText", "text_contains": "Search" },
+        { "class_name": "android.widget.EditText", "text_contains": "liên kết" },
+        { "class_name": "android.widget.EditText", "text_contains": "link" },
+        { "class_name": "android.widget.EditText" }
+      ],
+      "fallback_ratio": [0.5, 0.13]
+    },
+    "product_import_link_btn": {
+      "label": "Nút Nhập / Thêm sau khi dán link sản phẩm",
+      "selectors": [
+        { "text": "Nhập" },
+        { "text": "Thêm" },
+        { "text": "Xác nhận" },
+        { "text": "Tiếp tục" },
+        { "text": "Import" },
+        { "text": "Add" }
+      ],
+      "fallback_ratio": null
+    },
+    "product_item_add_btn": {
+      "label": "Nút Thêm trên từng sản phẩm trong danh sách",
+      "selectors": [
+        { "text": "Thêm" },
+        { "text": "Chọn" },
+        { "text": "Add" },
+        { "text": "+ Thêm" }
+      ],
+      "fallback_ratio": null
+    },
+    "product_confirm_done_btn": {
+      "label": "Nút Xong / Hoàn tất sau khi chọn sản phẩm",
+      "selectors": [
+        { "text": "Xong" },
+        { "text": "Hoàn tất" },
+        { "text": "Xác nhận" },
+        { "text": "Done" },
+        { "text_regex": "^Thêm\\s*\\(\\d+\\)$" },
+        { "text_regex": "^Xong\\s*\\(\\d+\\)$" },
+        { "text_regex": "^Xác nhận\\s*\\(\\d+\\)$" }
+      ],
+      "fallback_ratio": null
+    },
+    "publish_btn": {
+      "label": "Nút Đăng video lên Shopee",
+      "selectors": [
+        { "resource_id_contains": "btn_post" },
+        { "resource_id_contains": "btn_publish" },
+        { "text": "Đăng" },
+        { "text": "Đăng ngay" },
+        { "text": "Post" },
+        { "text": "Publish" }
+      ],
+      "fallback_ratio": [0.74, 0.94]
+    },
+    "draft_btn": {
+      "label": "Nút Lưu nháp",
+      "selectors": [
+        { "resource_id_contains": "tv_drafts_box" },
+        { "text": "Bản nháp" },
+        { "text": "Lưu nháp" },
+        { "text": "Nháp" },
+        { "text": "Draft" },
+        { "text": "Save Draft" },
+        { "resource_id_contains": "btn_draft" }
+      ],
+      "fallback_ratio": [0.26, 0.94]
+    }
+  }
+}

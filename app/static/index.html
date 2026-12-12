@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shopee Video Control Center — Điều khiển Android ADB</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-logo">SV</div>
+      <div>
+        <h1>Shopee Video Control Center</h1>
+        <p class="subtitle">Điều khiển Android qua USB / Wi-Fi ADB • Đăng hàng loạt theo thư mục • Tương thích Skill Antigravity / AI Agent</p>
+      </div>
+    </div>
+    <div class="topbar-status">
+      <span id="wsBadge" class="pill pill-muted">WS: Đang kết nối...</span>
+      <span id="runnerBadge" class="pill pill-muted">Hàng đợi: Sẵn sàng</span>
+    </div>
+  </header>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <main class="layout">
+    <!-- LEFT COLUMN: Device, Live Screen & Settings -->
+    <section class="col-left">
+      <div class="card">
+        <div class="card-header">
+          <h2>1. Thiết bị Android</h2>
+          <div class="header-actions">
+            <span id="deviceStateBadge" class="badge badge-disconnected">Mất kết nối</span>
+            <button id="refreshDeviceBtn" type="button" class="btn btn-sm btn-secondary">Làm mới</button>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label for="deviceSelect">Thiết bị phát hiện (ADB)</label>
+          <div class="inline-group">
+            <select id="deviceSelect">
+              <option value="">-- Chưa phát hiện thiết bị --</option>
+            </select>
+            <button id="usePreferredBtn" type="button" class="btn btn-sm btn-secondary" title="Lưu làm thiết bị ưu tiên">Ưu tiên</button>
+          </div>
+        </div>
+
+        <div class="device-meta" id="deviceMeta">
+          <div><span class="meta-label">Serial</span><strong id="metaSerial">—</strong></div>
+          <div><span class="meta-label">Kết nối</span><strong id="metaTransport">—</strong></div>
+          <div><span class="meta-label">Model</span><strong id="metaModel">—</strong></div>
+          <div><span class="meta-label">Android</span><strong id="metaAndroid">—</strong></div>
+          <div><span class="meta-label">Màn hình</span><strong id="metaResolution">—</strong></div>
+          <div><span class="meta-label">App đang mở</span><strong id="metaPackage">—</strong></div>
+          <div><span class="meta-label">UiAutomator2</span><strong id="metaU2">—</strong></div>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="subsection">
+          <h3>Kết nối Wi-Fi ADB</h3>
+          <div class="grid-2-1">
+            <div class="form-row">
+              <label for="wifiHost">IP điện thoại</label>
+              <input id="wifiHost" type="text" placeholder="192.168.1.50" />
+            </div>
+            <div class="form-row">
+              <label for="wifiPort">Cổng</label>
+              <input id="wifiPort" type="number" value="5555" min="1" max="65535" />
+            </div>
+          </div>
+          <div class="btn-row">
+            <button id="connectWifiBtn" type="button" class="btn btn-primary btn-sm">Kết nối Wi-Fi</button>
+            <button id="disconnectWifiBtn" type="button" class="btn btn-secondary btn-sm">Ngắt Wi-Fi</button>
+            <button id="enableTcpipBtn" type="button" class="btn btn-secondary btn-sm" title="Cắm cáp USB trước khi bấm">Bật TCP/IP 5555</button>
+          </div>
+        </div>
+
+        <details class="subsection details-box">
+          <summary>Ghép đôi không dây Android 11+ (adb pair)</summary>
+          <div class="grid-3">
+            <div class="form-row">
+              <label for="pairHost">IP</label>
+              <input id="pairHost" type="text" placeholder="192.168.1.50" />
+            </div>
+            <div class="form-row">
+              <label for="pairPort">Cổng ghép đôi</label>
+              <input id="pairPort" type="number" placeholder="37000" min="1" max="65535" />
+            </div>
+            <div class="form-row">
+              <label for="pairCode">Mã 6 số</label>
+              <input id="pairCode" type="text" placeholder="123456" />
+            </div>
+          </div>
+          <button id="pairWifiBtn" type="button" class="btn btn-secondary btn-sm">Ghép đôi (Pair)</button>
+        </details>
+
+        <hr class="divider" />
+
+        <div class="subsection">
+          <div class="subsection-head">
+            <h3>Màn hình trực tiếp</h3>
+            <span id="liveStatusPill" class="pill pill-muted">Tĩnh</span>
+          </div>
+          <div class="btn-row" style="margin-bottom: 8px;">
+            <button id="toggleLiveBtn" type="button" class="btn btn-primary btn-sm">▶ Bật Live (Web)</button>
+            <button id="screenshotBtn" type="button" class="btn btn-secondary btn-sm">Chụp 1 tấm</button>
+            <button id="scrcpyBtn" type="button" class="btn btn-secondary btn-sm" title="Mở cửa sổ truyền màn hình mượt 60 FPS dùng chung ADB">📺 Mở scrcpy (60 FPS)</button>
+          </div>
+          <div class="screenshot-box" id="screenshotBox" title="Bấm hoặc kéo chuột lên ảnh để chạm / vuốt trực tiếp trên điện thoại">
+            <img id="screenshotImg" alt="Ảnh màn hình điện thoại" draggable="false" hidden />
+            <div id="screenshotPlaceholder" class="screenshot-placeholder">
+              Bấm <strong>"▶ Bật Live (Web)"</strong> để xem màn hình trực tiếp &amp; bấm chuột điều khiển, hoặc <strong>"📺 Mở scrcpy (60 FPS)"</strong> để xem siêu mượt.
+            </div>
+          </div>
+          <div class="btn-row screen-nav-bar">
+            <button type="button" class="btn btn-secondary btn-sm" data-device-key="back">◀ Quay lại</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-device-key="home">⬤ Home</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-device-key="recents">▢ Đa nhiệm</button>
+            <button id="openShopeeBtn" type="button" class="btn btn-secondary btn-sm">🛍 Mở Shopee</button>
+            <button id="clearGalleryBtn" type="button" class="btn btn-secondary btn-sm" title="Xóa toàn bộ ảnh &amp; video cũ trên điện thoại để thư viện trống hoàn toàn">🗑 Xóa thư viện ĐT</button>
+          </div>
+          <div id="screenshotTime" class="hint-text">Mẹo: Bấm hoặc kéo chuột trên ảnh màn hình để chạm/vuốt trực tiếp trên điện thoại.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Cài đặt vận hành</h2>
+          <button id="reloadSelectorsBtn" type="button" class="btn btn-sm btn-secondary" title="Tải lại config/shopee_selectors.json không cần khởi động lại">Tải lại Selector</button>
+        </div>
+        <form id="settingsForm" class="stack-sm">
+          <label class="checkbox-row">
+            <input id="settingCleanup" type="checkbox" checked />
+            <span>Tự xóa video tạm trên điện thoại sau khi đăng</span>
+          </label>
+          <label class="checkbox-row">
+            <input id="settingClearGallery" type="checkbox" />
+            <span>Xóa sạch toàn bộ thư viện trên điện thoại trước khi copy video mới (để chỉ có đúng 1 video)</span>
+          </label>
+          <label class="checkbox-row">
+            <input id="settingRestartShopee" type="checkbox" checked />
+            <span>Thoát hoàn toàn app Shopee và mở lại từ Trang chủ trước mỗi video (giúp khớp nút 100%)</span>
+          </label>
+          <label class="checkbox-row">
+            <input id="settingFallback" type="checkbox" checked />
+            <span>Dùng tọa độ dự phòng (fallback_ratio) khi giao diện Shopee thay đổi</span>
+          </label>
+          <label class="checkbox-row">
+            <input id="settingPauseCaptcha" type="checkbox" checked />
+            <span>Tự tạm dừng khi Shopee hiện màn hình Xác nhận (CAPTCHA)</span>
+          </label>
+          <div class="grid-2">
+            <div class="form-row">
+              <label for="settingDelayMin">Nghỉ tối thiểu giữa 2 video (giây)</label>
+              <input id="settingDelayMin" type="number" value="0" min="0" max="3600" />
+            </div>
+            <div class="form-row">
+              <label for="settingDelayMax">Nghỉ tối đa giữa 2 video (giây)</label>
+              <input id="settingDelayMax" type="number" value="0" min="0" max="3600" />
+            </div>
+          </div>
+          <p class="hint-text">Gợi ý khi đăng hàng loạt nhiều video: đặt nghỉ ngẫu nhiên 60–180 giây để hạn chế Shopee bật xác nhận.</p>
+          <div class="form-row">
+            <label for="settingPreferredSerial">Serial thiết bị ưu tiên (tùy chọn)</label>
+            <input id="settingPreferredSerial" type="text" placeholder="Để trống = tự chọn máy đầu tiên" />
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary btn-sm">Lưu cài đặt</button>
+            <button id="clearHistoryBtn" type="button" class="btn btn-secondary btn-sm">Xóa lịch sử chống trùng (<span id="postedHistoryCount">0</span>)</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: Add/Edit Video & Bulk Folder, Queue, Logs -->
+    <section class="col-right">
+      <div class="card">
+        <div class="card-header">
+          <h2 id="formHeading">2. Thêm Video vào Hàng đợi</h2>
+          <button id="cancelEditBtn" type="button" class="btn btn-sm btn-secondary" hidden>Hủy chỉnh sửa</button>
+        </div>
+
+        <form id="videoForm" class="stack">
+          <input id="editItemId" type="hidden" value="" />
+
+          <div id="videoSourceSection">
+            <div class="tab-bar">
+              <button type="button" class="tab-btn active" data-source-tab="single">🎬 Đăng 1 video</button>
+              <button type="button" class="tab-btn" data-source-tab="folder_batch">📁 Hàng loạt theo thư mục SP</button>
+            </div>
+
+            <div id="singleVideoPane" class="source-pane stack-sm">
+              <div class="form-row">
+                <label for="localVideoPath">Chọn file video trên máy tính (đọc trực tiếp, không copy tốn ổ cứng)</label>
+                <div class="inline-group">
+                  <input id="localVideoPath" type="text" placeholder='Bấm "Chọn file video..." hoặc dán đường dẫn D:\Videos\clip_01.mp4' />
+                  <button id="pickVideoFileBtn" type="button" class="btn btn-secondary btn-sm">📂 Chọn file video...</button>
+                </div>
+              </div>
+              <div id="dropZone" class="drop-zone drop-zone-compact">
+                <input id="videoFileInput" type="file" accept=".mp4,.mov,.mkv,.webm,.m4v" hidden />
+                <p id="dropZoneText">Hoặc kéo thả file video (.mp4, .mov, .mkv, .webm, .m4v) vào đây</p>
+                <div id="uploadedFileInfo" class="uploaded-info" hidden></div>
+              </div>
+            </div>
+
+            <div id="folderBatchPane" class="source-pane batch-panel" hidden>
+              <div class="form-row">
+                <label for="batchFolderPath">Thư mục chứa nhiều video của 1 sản phẩm</label>
+                <div class="inline-group">
+                  <input id="batchFolderPath" type="text" placeholder='Ví dụ: D:\Videos\AoThunFormRong' />
+                  <button id="pickFolderBtn" type="button" class="btn btn-secondary btn-sm">Chọn thư mục...</button>
+                </div>
+              </div>
+
+              <div class="btn-row">
+                <label class="checkbox-row compact">
+                  <input id="batchRecursive" type="checkbox" />
+                  <span>Quét cả thư mục con</span>
+                </label>
+                <label class="checkbox-row compact">
+                  <input id="batchSkipPosted" type="checkbox" checked />
+                  <span>Tự bỏ qua video đã đăng</span>
+                </label>
+              </div>
+
+              <div class="grid-2">
+                <div class="form-row">
+                  <label for="batchProductName">Tên sản phẩm (dùng thay cho {ten_sp})</label>
+                  <input id="batchProductName" type="text" placeholder="Ví dụ: Áo thun cotton form rộng" />
+                </div>
+                <div class="form-row">
+                  <label for="batchCaptionMode">Cách tạo tiêu đề / mô tả cho từng video</label>
+                  <select id="batchCaptionMode">
+                    <option value="spintax">Tự động xoay vòng theo mẫu (Spintax)</option>
+                    <option value="list">Dán danh sách mô tả (1 dòng / video — từ ChatGPT/Claude/Antigravity)</option>
+                    <option value="filename">Tự lấy theo tên file video</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row" id="batchSpintaxGroup">
+                <label for="batchSpintaxTemplate">Mẫu xoay vòng (dùng {A|B|C} và biến {ten_sp}, {filename}, {stt})</label>
+                <textarea id="batchSpintaxTemplate" rows="2">{Review siêu thật|Mở hộp nhanh|Lên dáng cực xinh|Test thực tế|Góc săn deal} {ten_sp} {đang sale hời hôm nay|chất lượng quá ưng|giá tốt bấm giỏ hàng ngay|đừng bỏ lỡ deal này}!</textarea>
+              </div>
+
+              <div class="form-row" id="batchListGroup" hidden>
+                <label for="batchCaptionList">Danh sách mô tả (mỗi dòng ứng với 1 video theo thứ tự)</label>
+                <textarea id="batchCaptionList" rows="4" placeholder="Dán mỗi dòng 1 caption do bạn hoặc ChatGPT / Claude / Antigravity viết..."></textarea>
+              </div>
+
+              <div class="btn-row">
+                <button id="scanFolderBtn" type="button" class="btn btn-secondary btn-sm">🔍 Quét thư mục &amp; Tạo tiêu đề xem trước</button>
+                <span id="batchScanSummary" class="hint-text"></span>
+              </div>
+
+              <div id="batchPreviewWrap" class="batch-preview-wrap" hidden>
+                <div class="batch-preview-head">
+                  <label class="checkbox-row compact">
+                    <input id="batchSelectAll" type="checkbox" checked />
+                    <span>Chọn tất cả video hợp lệ</span>
+                  </label>
+                  <span class="hint-text">Shopee giới hạn mô tả + hashtag ≤ 150 ký tự</span>
+                </div>
+                <div id="batchPreviewList" class="batch-preview-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-row" id="singleTitleGroup">
+              <label for="videoTitle">Tên gợi nhớ (tùy chọn)</label>
+              <input id="videoTitle" type="text" placeholder="Tự lấy tên file nếu để trống" />
+            </div>
+            <div class="form-row">
+              <label for="publishMode">Chế độ đăng</label>
+              <select id="publishMode">
+                <option value="draft">Lưu nháp (Khuyên dùng khi test)</option>
+                <option value="publish">Đăng công khai (Publish)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row" id="singleCaptionGroup">
+            <div class="label-row">
+              <label for="videoCaption">Mô tả video (Caption)</label>
+              <span id="singleCaptionCount" class="hint-text">0 / 150 ký tự</span>
+            </div>
+            <textarea id="videoCaption" rows="3" placeholder="Nhập mô tả sản phẩm, kêu gọi hành động..."></textarea>
+          </div>
+
+          <div class="form-row">
+            <label for="videoHashtags">Hashtags (áp dụng cho 1 video hoặc chung cả thư mục)</label>
+            <input id="videoHashtags" type="text" placeholder="#shopeevideo #xuhuong #review" />
+          </div>
+
+          <div class="product-box">
+            <div class="grid-2">
+              <div class="form-row">
+                <label for="productMode">Gắn sản phẩm / Giỏ hàng</label>
+                <select id="productMode">
+                  <option value="none">Không gắn sản phẩm</option>
+                  <option value="shop">Sản phẩm của Shop (Shop của tôi)</option>
+                  <option value="liked">Sản phẩm Đã thích (❤️ Chuẩn shop hoa hồng Xtra)</option>
+                  <option value="affiliate">Affiliate / Tìm kiếm sản phẩm</option>
+                  <option value="link">Gắn bằng Link sản phẩm Shopee</option>
+                </select>
+              </div>
+              <div class="form-row" id="productIndexGroup" hidden>
+                <label for="productItemIndex">Chọn sản phẩm thứ (0 = đầu tiên)</label>
+                <input id="productItemIndex" type="number" value="0" min="0" max="50" />
+              </div>
+            </div>
+
+            <div class="form-row" id="productQueryGroup" hidden>
+              <label for="productQuery">Từ khóa tìm kiếm sản phẩm (tùy chọn)</label>
+              <input id="productQuery" type="text" placeholder="Ví dụ: Áo thun cotton, Giày thể thao..." />
+            </div>
+
+            <div class="form-row" id="productUrlGroup" hidden>
+              <label for="productUrl">Link sản phẩm Shopee *</label>
+              <input id="productUrl" type="url" placeholder="https://shopee.vn/..." />
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button id="submitVideoBtn" type="submit" class="btn btn-primary">+ Thêm vào hàng đợi</button>
+            <button id="enqueueBatchBtn" type="button" class="btn btn-primary" hidden>+ Thêm tất cả video đã chọn vào hàng đợi</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>3. Hàng đợi &amp; Tiến độ</h2>
+            <p class="hint-text" id="queueCounters">Tổng: 0 • Chờ: 0 • Hoàn tất: 0 • Lỗi: 0</p>
+          </div>
+          <div class="btn-row">
+            <button id="startAllBtn" type="button" class="btn btn-primary btn-sm">▶ Chạy tất cả</button>
+            <button id="pauseRunnerBtn" type="button" class="btn btn-warning btn-sm">⏸ Tạm dừng</button>
+            <button id="stopRunnerBtn" type="button" class="btn btn-danger btn-sm">⏹ Dừng khẩn cấp</button>
+          </div>
+        </div>
+
+        <div id="captchaBanner" class="captcha-banner" hidden>
+          <div>
+            <strong>⚠ Tạm dừng vì màn hình Xác nhận (CAPTCHA) trên Shopee</strong>
+            <p id="captchaBannerText">Vui lòng tự kéo xác nhận trực tiếp trên điện thoại (hoặc mở scrcpy), sau đó bấm Chạy tiếp.</p>
+          </div>
+          <div class="btn-row">
+            <button id="captchaScrcpyBtn" type="button" class="btn btn-secondary btn-sm">📺 Mở scrcpy</button>
+            <button id="captchaResumeBtn" type="button" class="btn btn-primary btn-sm">▶ Đã kéo xong — Chạy tiếp</button>
+          </div>
+        </div>
+
+        <div id="queueList" class="queue-list">
+          <div class="empty-state">Chưa có video nào trong hàng đợi. Hãy tải video lên hoặc quét thư mục sản phẩm ở biểu mẫu phía trên.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>4. Nhật ký hoạt động trực tiếp</h2>
+          <div class="btn-row">
+            <label class="checkbox-row compact">
+              <input id="autoScrollLogs" type="checkbox" checked />
+              <span>Tự cuộn</span>
+            </label>
+            <button id="clearLogsBtn" type="button" class="btn btn-sm btn-secondary">Xóa màn hình</button>
+          </div>
+        </div>
+        <div id="logFeed" class="log-feed"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

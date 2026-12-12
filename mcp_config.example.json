@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "shopee-video-android": {
+      "command": "C:\\path\\to\\shopee-video-android-mcp\\.venv\\Scripts\\python.exe",
+      "args": [
+        "-m",
+        "app.mcp_server"
+      ],
+      "env": {
+        "PYTHONPATH": "C:\\path\\to\\shopee-video-android-mcp",
+        "SHOPEE_SERVER_URL": "http://127.0.0.1:8000"
+      }
+    }
+  }
+}
