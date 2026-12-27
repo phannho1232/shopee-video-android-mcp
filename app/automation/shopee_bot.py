@@ -99,6 +99,40 @@ def _is_product_picker_open(device) -> bool:
     )
 
 
+def _is_keyboard_open(device) -> bool | None:
+    """Return True/False if Android reports IME visibility, or None if unavailable (e.g. fakes)."""
+    try:
+        out = device.shell("dumpsys input_method | grep -m1 mInputShown") or ""
+    except Exception:
+        return None
+    if "mInputShown=true" in out:
+        return True
+    if "mInputShown=false" in out:
+        return False
+    return None
+
+
+def _is_camera_or_gallery_open(device) -> bool:
+    """Return True when Shopee has genuinely entered Camera or Gallery (`SSZMediaActivity`)."""
+    markers = (
+        {"resourceIdMatches": r".*ll_gallery_entrance.*"},
+        {"resourceIdMatches": r".*tv_gallery_entrance.*"},
+        {"resourceIdMatches": r".*tv_pick_title.*"},
+        {"resourceIdMatches": r".*tabs_gallery.*"},
+        {"resourceIdMatches": r".*ll_check.*"},
+        {"text": "Thư viện"},
+        {"text": "Tải lên"},
+        {"text": "Bộ sưu tập"},
+    )
+    for kwargs in markers:
+        try:
+            if device.selector(**kwargs).exists(timeout=0.0):
+                return True
+        except Exception:
+            continue
+    return False
+
+
 def _is_stuck_in_creation_subscreen(device) -> bool:
     """Detect whether Shopee resumed inside an unfinished Gallery/Editor/Caption/Picker screen."""
     markers = (
@@ -253,6 +287,29 @@ class ShopeeBot:
             _cancellable_sleep(timings.app_launch_wait, check_cancelled, self._sleep, cancel_event)
             check_captcha(device)
 
+            # On live cold starts, SM-G960N often needs 15-30s for Home + startup promo popup.
+            # Poll until a real navigation anchor appears while dismissing popups, instead of
+            # timing out after 10s and hitting blind fallback coordinates.
+            if timings.step_delay > 0.0:
+                ready_deadline = time.monotonic() + max(20.0, timings.element_timeout * 2.5)
+                while time.monotonic() < ready_deadline:
+                    check_cancelled()
+                    check_captcha(device)
+                    if _is_stuck_in_creation_subscreen(device):
+                        break
+                    dismiss_popups(device, cfg.popups_dismiss, emit_log)
+                    has_nav = any(
+                        device.selector(**kw).exists(timeout=0.0)
+                        for kw in (
+                            {"description": "tab_bar_button_video_and_live"},
+                            {"description": "click top right create icon"},
+                            {"description": "click to post video"},
+                        )
+                    )
+                    if has_nav:
+                        break
+                    _cancellable_sleep(0.8, check_cancelled, self._sleep, cancel_event)
+
             # Recover cleanly if Shopee resumed inside a previous Gallery/Editor/Caption/Picker screen
             if _is_stuck_in_creation_subscreen(device):
                 emit_log("INFO", "launch_shopee", "Shopee đang kẹt ở màn hình tạo video cũ, đang lùi về màn hình chính...")
@@ -293,10 +350,19 @@ class ShopeeBot:
             if already_has_create:
                 emit_log("INFO", "navigate_video", "Đã ở sẵn màn hình có nút tạo video, nhấn trực tiếp nút Đăng video.")
             else:
+                # Prefer direct 6-tab Live & Video fallback if selector somehow misses on live runs
+                video_tab_cfg = cfg.steps["video_tab"]
+                if (
+                    timings.step_delay > 0.0
+                    and device.selector(resourceIdMatches=r".*sp_bottom_tab_layout.*").exists(timeout=0.0)
+                    and video_tab_cfg.fallback_ratio == (0.5, 0.96)
+                ):
+                    video_tab_cfg = video_tab_cfg.model_copy(update={"fallback_ratio": (0.582, 0.938)})
+
                 perform_tap_step(
                     device=device,
                     step_name="video_tab",
-                    step_cfg=cfg.steps["video_tab"],
+                    step_cfg=video_tab_cfg,
                     timings=timings,
                     popups=cfg.popups_dismiss,
                     use_fallback_ratio=use_fallback,
@@ -309,7 +375,7 @@ class ShopeeBot:
                 subtab_elem = find_element(
                     device=device,
                     step_cfg=cfg.steps["video_subtab"],
-                    timeout=min(2.0, timings.step_delay),
+                    timeout=min(3.0, timings.element_timeout) if timings.step_delay > 0.0 else min(2.0, timings.step_delay),
                     sleep_fn=self._sleep,
                     check_cancelled=check_cancelled,
                 )
@@ -332,6 +398,32 @@ class ShopeeBot:
                 sleep_fn=self._sleep,
             )
             _cancellable_sleep(timings.step_delay, check_cancelled, self._sleep, cancel_event)
+
+            # On live runs, verify Camera/Gallery actually opened before proceeding so we never
+            # cascade into false-positive regex matches on the Live stream screen.
+            if timings.step_delay > 0.0:
+                cam_deadline = time.monotonic() + min(5.0, timings.element_timeout)
+                cam_ready = False
+                while time.monotonic() < cam_deadline:
+                    check_cancelled()
+                    if _is_camera_or_gallery_open(device):
+                        cam_ready = True
+                        break
+                    _cancellable_sleep(0.3, check_cancelled, self._sleep, cancel_event)
+                if not cam_ready:
+                    if device.selector(description="click 0 tab").exists(timeout=0.0):
+                        device.selector(description="click 0 tab").click()
+                        _cancellable_sleep(timings.step_delay, check_cancelled, self._sleep, cancel_event)
+                    if device.selector(description="click top right create icon").exists(timeout=0.0):
+                        device.selector(description="click top right create icon").click()
+                        emit_log("WARNING", "create_video_btn", "Chưa vào màn Camera — đã nhấn lại nút Tạo video.")
+                        _cancellable_sleep(max(1.5, timings.step_delay), check_cancelled, self._sleep, cancel_event)
+                    if not _is_camera_or_gallery_open(device):
+                        raise ElementNotFoundError(
+                            step="create_video_btn",
+                            label="Màn hình Camera / Thư viện",
+                            message="Đã bấm nút Tạo video nhưng chưa mở được màn Camera/Thư viện trên Shopee.",
+                        )
 
             # Step 4 (50%): Select pushed video from gallery & advance to caption screen
             check_cancelled()
@@ -427,12 +519,13 @@ class ShopeeBot:
                     sleep_fn=self._sleep,
                 )
                 _cancellable_sleep(timings.step_delay, check_cancelled, self._sleep, cancel_event)
-                # On real PublishVideoActivity, dismiss ATX keyboard / hashtag autocomplete overlay
-                # right after typing so Step 6 opens 'Thêm sản phẩm' on the very first tap.
+                # On real PublishVideoActivity, only send Back to dismiss the soft keyboard if Android
+                # confirms mInputShown=true — otherwise Back can trigger a 'Discard video?' dialog.
                 if (
                     item.product.mode != ProductSourceType.NONE
                     and timings.step_delay > 0.0
                     and device.selector(resourceIdMatches=r".*et_caption.*").exists(timeout=0.0)
+                    and _is_keyboard_open(device) is True
                 ):
                     device.keyevent("4")
                     _cancellable_sleep(min(0.6, timings.step_delay), check_cancelled, self._sleep, cancel_event)
@@ -497,15 +590,23 @@ class ShopeeBot:
                 picker_opened = False
                 for attempt in range(1, 4):
                     if attempt == 2 and _is_still_on_caption_screen(device):
-                        # Soft keyboard or hashtag autocomplete dropdown after caption input often
-                        # swallows the first tap on ll_add_product_symbol. Dismiss keyboard once first.
-                        emit_log(
-                            "WARNING",
-                            "add_product_btn",
-                            "Màn hình Thêm sản phẩm chưa mở (bàn phím/gợi ý hashtag có thể đang che) — đóng bàn phím và bấm lại...",
-                        )
-                        device.keyevent("4")
-                        _cancellable_sleep(min(0.8, timings.step_delay), check_cancelled, self._sleep, cancel_event)
+                        kb_open = _is_keyboard_open(device)
+                        if kb_open is True or (kb_open is None and timings.step_delay == 0.0):
+                            # Soft keyboard or hashtag autocomplete dropdown after caption input often
+                            # swallows the first tap on ll_add_product_symbol. Dismiss keyboard only when shown.
+                            emit_log(
+                                "WARNING",
+                                "add_product_btn",
+                                "Màn hình Thêm sản phẩm chưa mở (bàn phím/gợi ý hashtag đang mở) — đóng bàn phím và bấm lại...",
+                            )
+                            device.keyevent("4")
+                            _cancellable_sleep(min(0.8, timings.step_delay), check_cancelled, self._sleep, cancel_event)
+                        else:
+                            emit_log(
+                                "WARNING",
+                                "add_product_btn",
+                                "Màn hình Thêm sản phẩm chưa mở — thử bấm lại nút Thêm sản phẩm...",
+                            )
                     elif attempt == 3 and _is_still_on_caption_screen(device):
                         emit_log(
                             "WARNING",
@@ -527,7 +628,7 @@ class ShopeeBot:
                     _cancellable_sleep(timings.step_delay, check_cancelled, self._sleep, cancel_event)
                     dismiss_popups(device, safe_popups, emit_log)
 
-                    if _wait_picker_open(min(3.5, timings.element_timeout)):
+                    if _wait_picker_open(min(6.0, timings.element_timeout)):
                         picker_opened = True
                         break
 

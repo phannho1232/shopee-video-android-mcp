@@ -815,6 +815,88 @@ class TestShopeeBot(unittest.TestCase):
         self.assertIn("select_all_btn", tags)
         self.assertIn("confirm_them_1", tags)
 
+    def test_keyboard_closed_does_not_send_back_key_on_caption_screen(self) -> None:
+        from app.automation.shopee_bot import _is_keyboard_open
+
+        class _KbDevice(FakeUiDevice):
+            def __init__(self, kb_output: str, **kwargs) -> None:
+                super().__init__(**kwargs)
+                self._kb_output = kb_output
+
+            def shell(self, command: str) -> str:
+                super().shell(command)
+                if "mInputShown" in command:
+                    return self._kb_output
+                return ""
+
+        self.assertFalse(_is_keyboard_open(_KbDevice("  mInputShown=false\n")))
+        self.assertTrue(_is_keyboard_open(_KbDevice("  mInputShown=true\n")))
+        self.assertIsNone(_is_keyboard_open(_KbDevice("")))
+
+        # With live timings (step_delay > 0) and mInputShown=false, retrying add_product_btn must NOT press Back (4)
+        cfg = _fast_selector_config()
+        cfg = cfg.model_copy(
+            update={"timings": cfg.timings.model_copy(update={"step_delay": 0.01, "element_timeout": 0.05})}
+        )
+        screens = build_shopee_screens()
+        screens["home"] = [
+            FakeNode(content_desc="tab_bar_button_video_and_live", next_screen="live_and_video", tag="video_tab")
+        ]
+        screens["caption_screen"] = [
+            FakeNode(
+                resource_id="com.shopee.vn.dfpluginshopee16:id/et_caption",
+                class_name="android.widget.EditText",
+                text="Thêm mô tả cho Video của bạn",
+                tag="real_et_caption",
+            ),
+            FakeNode(
+                resource_id="com.shopee.vn.dfpluginshopee16:id/ll_add_product_symbol",
+                text="Nhấn để thêm sản phẩm",
+                tag="stuck_add_product",
+            ),
+        ]
+        dev = _KbDevice("  mInputShown=false\n", screens=screens)
+        bot = ShopeeBot(
+            DeviceManager(FakeAdbBackend(default_serial="USB001", default_device=dev), sleep_fn=self.slept.append),
+            cfg,
+            sleep_fn=self.slept.append,
+        )
+        item = self._make_item(
+            product=ProductAttachment(mode=ProductSourceType.LINK, product_url="https://shopee.vn/product/1/2"),
+            publish_mode=PublishMode.DRAFT,
+        )
+        with self.assertRaises(ElementNotFoundError) as ctx:
+            bot.run_item(item, AppSettings(cleanup_remote_video=False))
+        self.assertEqual(ctx.exception.step, "add_product_btn")
+        self.assertNotIn("4", dev.keyevents)
+
+    def test_create_video_guard_retries_video_subtab_instead_of_false_positive_cascade(self) -> None:
+        cfg = _fast_selector_config()
+        cfg = cfg.model_copy(
+            update={"timings": cfg.timings.model_copy(update={"step_delay": 0.01, "element_timeout": 0.05})}
+        )
+        screens = build_shopee_screens()
+        screens["home"] = [
+            FakeNode(content_desc="tab_bar_button_video_and_live", next_screen="live_stream", tag="video_tab")
+        ]
+        # Stuck on Live stream screen: create icon exists but does NOT open Camera -> must raise at create_video_btn
+        screens["live_stream"] = [
+            FakeNode(content_desc="click 0 tab", tag="live_video_subtab"),
+            FakeNode(content_desc="click top right create icon", tag="live_create_icon"),
+            FakeNode(class_name="android.widget.EditText", text="Cầu deal thời trang", tag="live_fake_edittext"),
+        ]
+        dev = FakeUiDevice(screens=screens)
+        bot = ShopeeBot(
+            DeviceManager(FakeAdbBackend(default_serial="USB001", default_device=dev), sleep_fn=self.slept.append),
+            cfg,
+            sleep_fn=self.slept.append,
+        )
+        with self.assertRaises(ElementNotFoundError) as ctx:
+            bot.run_item(self._make_item(), AppSettings(cleanup_remote_video=False))
+        self.assertEqual(ctx.exception.step, "create_video_btn")
+        # Must NEVER type caption onto the Live stream EditText!
+        self.assertEqual(dev.inputs, [])
+
 
 if __name__ == "__main__":
     unittest.main()

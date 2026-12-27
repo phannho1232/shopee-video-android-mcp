@@ -36,7 +36,7 @@ CLOUDFLARED_CANDIDATES = [
     PROJECT_ROOT / "tools" / "cloudflared" / "cloudflared.exe",
 ]
 
-TRYCLOUDFLARE_RE = re.compile(r"https://[a-zA-Z0-9-]+\.trycloudflare\.com")
+TRYCLOUDFLARE_RE = re.compile(r"https://(?!api\.)[a-zA-Z0-9-]+\.trycloudflare\.com")
 LHR_URL_RE = re.compile(r"https://[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*\.lhr\.life")
 
 
